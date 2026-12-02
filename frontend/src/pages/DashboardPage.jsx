@@ -124,6 +124,14 @@ export default function DashboardPage() {
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
             Real-time querying over historical CPCB & OpenAQ datasets across Indian monitoring stations.
           </p>
+          <div className="flex flex-wrap items-center gap-2 mt-2">
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-teal-500/10 text-teal-300 border border-teal-500/30 text-[11px] font-semibold">
+              Data coverage: Dec 2024 – Dec 2026
+            </span>
+            <span className="text-[11px] text-slate-500">
+              First load after inactivity may take ~50s while the free server wakes up.
+            </span>
+          </div>
         </div>
 
         <button

@@ -28,6 +28,9 @@ export default function AboutPage() {
         <p className="text-sm text-slate-400 mt-2 leading-relaxed">
           AirAware is a full-stack Smart Air Quality Monitoring and Big Data Analytics Platform designed to translate raw environmental sensor streams into actionable public health intelligence.
         </p>
+        <p className="text-xs text-slate-500 mt-3 leading-relaxed">
+          <strong className="text-slate-400">Data coverage:</strong> daily records for 8 major Indian cities (32 monitoring stations) spanning December 2024 to December 2026. The dataset is a high-fidelity synthetic simulation modelled on CPCB / OpenAQ seasonal patterns and computed with the official CPCB NAQI formula; integrating live CPCB / OpenAQ feeds is planned future work.
+        </p>
       </div>
 
       {/* UN Sustainable Development Goals Focus */}
