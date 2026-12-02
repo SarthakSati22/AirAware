@@ -22,8 +22,8 @@ export default function DataExplorerPage() {
   const [selectedCity, setSelectedCity] = useState('ALL');
   const [selectedStation, setSelectedStation] = useState('ALL');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
-  const [startDate, setStartDate] = useState('2023-01-01');
-  const [endDate, setEndDate] = useState('2024-12-31');
+  const [startDate, setStartDate] = useState('2024-12-02');
+  const [endDate, setEndDate] = useState('2026-12-01');
   const [page, setPage] = useState(1);
   const limit = 20;
 
@@ -82,8 +82,8 @@ export default function DataExplorerPage() {
     setSelectedCity('ALL');
     setSelectedStation('ALL');
     setSelectedCategory('ALL');
-    setStartDate('2023-01-01');
-    setEndDate('2024-12-31');
+    setStartDate('2024-12-02');
+    setEndDate('2026-12-01');
     setPage(1);
   };
 

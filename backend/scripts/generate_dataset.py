@@ -224,8 +224,8 @@ def generate_records():
     np.random.seed(42)
     random.seed(42)
 
-    start_date = datetime(2023, 1, 1)
-    days_count = 730  # 2 full years (2023 and 2024)
+    start_date = datetime(2024, 12, 2)
+    days_count = 730  # 2 full years ending ~today (Dec 2024 - Dec 2026)
     all_readings = []
 
     for city in CITIES:

@@ -36,8 +36,8 @@ export default function DashboardPage() {
   const [selectedCity, setSelectedCity] = useState('ALL');
   const [selectedStation, setSelectedStation] = useState('ALL');
   const [aggregation, setAggregation] = useState('monthly');
-  const [startDate, setStartDate] = useState('2023-01-01');
-  const [endDate, setEndDate] = useState('2024-12-31');
+  const [startDate, setStartDate] = useState('2024-12-02');
+  const [endDate, setEndDate] = useState('2026-12-01');
 
   // Data States
   const [kpis, setKpis] = useState(null);
@@ -107,8 +107,8 @@ export default function DashboardPage() {
     setSelectedCity('ALL');
     setSelectedStation('ALL');
     setAggregation('monthly');
-    setStartDate('2023-01-01');
-    setEndDate('2024-12-31');
+    setStartDate('2024-12-02');
+    setEndDate('2026-12-01');
   };
 
   const aqiInfo = getAQIInfo(kpis?.average_aqi);
@@ -219,8 +219,8 @@ export default function DashboardPage() {
           <input
             type="date"
             value={startDate}
-            min="2023-01-01"
-            max="2024-12-31"
+            min="2024-12-02"
+            max="2026-12-01"
             onChange={(e) => setStartDate(e.target.value)}
             className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-teal-500"
           />
@@ -234,8 +234,8 @@ export default function DashboardPage() {
           <input
             type="date"
             value={endDate}
-            min="2023-01-01"
-            max="2024-12-31"
+            min="2024-12-02"
+            max="2026-12-01"
             onChange={(e) => setEndDate(e.target.value)}
             className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-teal-500"
           />
