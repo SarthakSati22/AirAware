@@ -1,0 +1,33 @@
+// AirAware service worker — network-first, minimal.
+// Enables installability (PWA) without ever serving stale app data.
+const CACHE = 'airaware-shell-v1';
+
+self.addEventListener('install', () => {
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  // Only handle GETs, and NEVER cache API calls so data is always fresh.
+  if (req.method !== 'GET' || req.url.includes('/api/')) {
+    return;
+  }
+  event.respondWith(
+    fetch(req)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+        return res;
+      })
+      .catch(() => caches.match(req).then((cached) => cached || caches.match('/')))
+  );
+});

@@ -31,6 +31,7 @@ export default function PredictionPage() {
   const [horizon, setHorizon] = useState(7);
   const [forecastData, setForecastData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [liveData, setLiveData] = useState(null);
 
   useEffect(() => {
     api.getCities().then((data) => setCities(data)).catch(console.error);
@@ -52,6 +53,15 @@ export default function PredictionPage() {
   useEffect(() => {
     fetchForecast(selectedCity, horizon);
   }, [selectedCity, horizon]);
+
+  // Optional live OpenAQ reading (renders only when configured & available)
+  useEffect(() => {
+    let active = true;
+    api.getLiveCurrent(selectedCity)
+      .then((d) => { if (active) setLiveData(d); })
+      .catch(() => { if (active) setLiveData(null); });
+    return () => { active = false; };
+  }, [selectedCity]);
 
   // Merge historical context with predictions for timeline chart
   const timelineData = [];
@@ -78,6 +88,15 @@ export default function PredictionPage() {
           upper: item.upper_bound
         });
       });
+    }
+  }
+
+  const severityRank = { 'Severe': 5, 'Very Poor': 4, 'Poor': 3, 'Moderate': 2, 'Satisfactory': 1, 'Good': 0 };
+  let forecastAlert = null;
+  if (forecastData?.daily_forecasts?.length) {
+    const risky = forecastData.daily_forecasts.filter((d) => (severityRank[d.aqi_category] || 0) >= 3);
+    if (risky.length) {
+      forecastAlert = risky.reduce((a, b) => ((severityRank[b.aqi_category] || 0) > (severityRank[a.aqi_category] || 0) ? b : a));
     }
   }
 
@@ -136,6 +155,56 @@ export default function PredictionPage() {
         </div>
       </div>
 
+      {/* Smart AQI Alert — triggers when forecast predicts Poor or worse */}
+      {forecastAlert && (
+        <div className={`p-4 rounded-2xl border flex items-start gap-3 ${
+          (severityRank[forecastAlert.aqi_category] || 0) >= 5 ? 'bg-rose-950/50 border-rose-500/50' :
+          (severityRank[forecastAlert.aqi_category] || 0) >= 4 ? 'bg-red-950/40 border-red-500/50' :
+          'bg-amber-950/40 border-amber-500/50'
+        }`}>
+          <ShieldAlert className={`w-6 h-6 shrink-0 mt-0.5 ${
+            (severityRank[forecastAlert.aqi_category] || 0) >= 4 ? 'text-rose-400' : 'text-amber-400'
+          }`} />
+          <div className="space-y-0.5">
+            <p className="text-sm font-bold text-white">
+              Air Quality Alert — {forecastAlert.aqi_category} air forecast for {forecastData?.city_name} on {forecastAlert.day_name} ({forecastAlert.date})
+            </p>
+            <p className="text-xs text-slate-300">
+              Predicted AQI <span className="font-mono font-bold">{forecastAlert.predicted_aqi}</span>. {forecastAlert.health_advice}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Live OpenAQ Reading — renders only when an API key is configured & the feed is reachable */}
+      {liveData?.available && (
+        <div className="p-4 rounded-2xl bg-slate-900/60 border border-teal-500/30 flex flex-wrap items-center gap-x-6 gap-y-2">
+          <div className="flex items-center gap-2">
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-teal-500"></span>
+            </span>
+            <span className="text-xs font-bold text-teal-300 uppercase tracking-wider">Live · {liveData.source}</span>
+          </div>
+          <div className="text-xs text-slate-300">
+            <span className="text-slate-400">Station:</span> <span className="font-medium text-white">{liveData.station}</span>
+          </div>
+          {liveData.pm25 != null && (
+            <div className="text-xs text-slate-300">
+              <span className="text-slate-400">PM2.5:</span> <span className="font-mono font-bold text-white">{liveData.pm25}</span> µg/m³
+            </div>
+          )}
+          {liveData.pm10 != null && (
+            <div className="text-xs text-slate-300">
+              <span className="text-slate-400">PM10:</span> <span className="font-mono font-bold text-white">{liveData.pm10}</span> µg/m³
+            </div>
+          )}
+          {liveData.updated_at && (
+            <div className="text-[11px] text-slate-500">Updated {liveData.updated_at}</div>
+          )}
+        </div>
+      )}
+
       {/* Model & Accuracy Meta Banner */}
       <div className="p-4 rounded-2xl bg-gradient-to-r from-slate-900 via-slate-900/90 to-teal-950/30 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center space-x-3">
@@ -156,13 +225,13 @@ export default function PredictionPage() {
           <div>
             <span className="text-slate-400 block text-[10px] uppercase">Test MAE</span>
             <span className="font-mono font-bold text-teal-300">
-              {forecastData?.test_metrics?.mae || '8.96'} AQI
+              {forecastData?.test_metrics?.mae || '7.72'} AQI
             </span>
           </div>
           <div>
             <span className="text-slate-400 block text-[10px] uppercase">Test RMSE</span>
             <span className="font-mono font-bold text-teal-300">
-              {forecastData?.test_metrics?.rmse || '13.44'} AQI
+              {forecastData?.test_metrics?.rmse || '11.54'} AQI
             </span>
           </div>
           <div>

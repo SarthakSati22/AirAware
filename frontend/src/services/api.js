@@ -13,12 +13,7 @@ const apiClient = axios.create({
 apiClient.interceptors.response.use(
   (response) => response.data,
   (error) => {
-    let message = error.response?.data?.detail || error.message || 'API Request Failed';
-    if (typeof message === 'object') {
-      message = Array.isArray(message)
-        ? message.map((m) => m.msg || m.message || JSON.stringify(m)).join(', ')
-        : (message.msg || message.detail || JSON.stringify(message));
-    }
+    const message = error.response?.data?.detail || error.message || 'API Request Failed';
     console.error('API Error:', message);
     return Promise.reject(new Error(message));
   }
@@ -41,6 +36,7 @@ export const api = {
     apiClient.post('/forecasts/generate', { city_id: cityId, horizon_days: horizonDays }),
   getInsights: () => apiClient.get('/insights'),
   getModelMetrics: () => apiClient.get('/model/metrics'),
+  getLiveCurrent: (cityId) => apiClient.get('/live/current', { params: { city_id: cityId } }),
   getDataQuality: () => apiClient.get('/data-quality'),
   getExplorerData: (params) => apiClient.get('/data/explorer', { params }),
   getExportUrl: (params) => {
@@ -64,7 +60,7 @@ export const api = {
   verifyAdminToken: (adminToken) =>
     apiClient.post(
       '/action-center/admin/verify',
-      { admin_token: adminToken },
+      {},
       { headers: { 'X-Admin-Token': adminToken } }
     ),
   getActionExportUrl: (params) => {

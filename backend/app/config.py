@@ -25,6 +25,9 @@ class Settings:
     MONGODB_URI: str = os.getenv("MONGODB_URI", "")
     DATABASE_NAME: str = os.getenv("DATABASE_NAME", "airaware_db")
 
+    # Optional live data feed (OpenAQ). If unset, the app uses synthetic data only.
+    OPENAQ_API_KEY: str = os.getenv("OPENAQ_API_KEY", "")
+
     # ML Model directory
     MODEL_DIR: str = str(BASE_DIR / "backend" / "app" / "ml" / "artifacts")
 
