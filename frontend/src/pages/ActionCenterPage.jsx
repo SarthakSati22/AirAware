@@ -344,7 +344,14 @@ export default function ActionCenterPage() {
     try {
       await api.updateActionReportStatus(
         selectedReportForAction.report_id,
-        statusUpdatePayload,
+        {
+          new_status: statusUpdatePayload.status,
+          status: statusUpdatePayload.status,
+          reason_or_note: statusUpdatePayload.notes || 'Status updated by inspector',
+          notes: statusUpdatePayload.notes,
+          assigned_reviewer: statusUpdatePayload.verified_by,
+          verified_by: statusUpdatePayload.verified_by,
+        },
         adminToken
       );
       setActionModalOpen(false);
@@ -364,7 +371,14 @@ export default function ActionCenterPage() {
     try {
       await api.assignActionReportRemediation(
         selectedReportForAction.report_id,
-        remediationPayload,
+        {
+          recommended_action: remediationPayload.action_type,
+          action_type: remediationPayload.action_type,
+          assigned_agency: remediationPayload.assigned_to,
+          assigned_to: remediationPayload.assigned_to,
+          due_date: remediationPayload.due_date,
+          notes: remediationPayload.notes,
+        },
         adminToken
       );
       setRemediationModalOpen(false);
@@ -1532,9 +1546,18 @@ export default function ActionCenterPage() {
 
               <form onSubmit={handleAdminLogin} className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    Admin Secret Key
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-semibold text-slate-300">
+                      Admin Secret Key
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setAdminAuthInput('airaware-admin-2026')}
+                      className="text-[10px] text-teal-400 hover:text-teal-300 underline font-mono"
+                    >
+                      Fill default key
+                    </button>
+                  </div>
                   <input
                     type="password"
                     placeholder="Enter Admin Key (default: airaware-admin-2026)"

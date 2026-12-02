@@ -13,7 +13,12 @@ const apiClient = axios.create({
 apiClient.interceptors.response.use(
   (response) => response.data,
   (error) => {
-    const message = error.response?.data?.detail || error.message || 'API Request Failed';
+    let message = error.response?.data?.detail || error.message || 'API Request Failed';
+    if (typeof message === 'object') {
+      message = Array.isArray(message)
+        ? message.map((m) => m.msg || m.message || JSON.stringify(m)).join(', ')
+        : (message.msg || message.detail || JSON.stringify(message));
+    }
     console.error('API Error:', message);
     return Promise.reject(new Error(message));
   }
@@ -59,7 +64,7 @@ export const api = {
   verifyAdminToken: (adminToken) =>
     apiClient.post(
       '/action-center/admin/verify',
-      {},
+      { admin_token: adminToken },
       { headers: { 'X-Admin-Token': adminToken } }
     ),
   getActionExportUrl: (params) => {

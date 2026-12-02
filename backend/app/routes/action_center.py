@@ -413,10 +413,10 @@ def track_report_public(report_id: str):
     """Public citizen tracking endpoint: verifies reference code and returns current status."""
     return get_report_by_id(report_id)
 
-@router.post("/reports/{report_id}/status", response_model=ReportResponse)
+@router.api_route("/reports/{report_id}/status", methods=["POST", "PATCH"], response_model=ReportResponse)
 def update_report_status(
     report_id: str,
-    payload: ReportStatusUpdate,
+    payload: Dict[str, Any],
     auth: bool = Depends(verify_admin_token)
 ):
     """
@@ -429,16 +429,20 @@ def update_report_status(
     if not r:
         raise HTTPException(status_code=404, detail="Report not found.")
 
+    new_status = payload.get("new_status") or payload.get("status") or "under_review"
+    reason_note = payload.get("reason_or_note") or payload.get("notes") or "Status updated by admin"
+    reviewer = payload.get("assigned_reviewer") or payload.get("verified_by") or "Authorized Inspector"
+    details = payload.get("resolution_details") or payload.get("details")
+
     prev_status = r.get("status", "submitted")
     now_iso = datetime.utcnow().isoformat()
 
     update_fields: Dict[str, Any] = {
-        "status": payload.new_status
+        "status": new_status,
+        "assigned_reviewer": reviewer
     }
-    if payload.assigned_reviewer:
-        update_fields["assigned_reviewer"] = payload.assigned_reviewer
-    if payload.resolution_details:
-        update_fields["resolution_details"] = payload.resolution_details
+    if details:
+        update_fields["resolution_details"] = details
 
     db.pollution_reports.update_one(
         {"report_id": report_id},
@@ -449,10 +453,10 @@ def update_report_status(
     db.report_status_history.insert_one({
         "report_id": report_id,
         "previous_status": prev_status,
-        "new_status": payload.new_status,
+        "new_status": new_status,
         "changed_at": now_iso,
         "actor": "admin_reviewer",
-        "note": payload.reason_or_note
+        "note": reason_note
     })
 
     return get_report_by_id(report_id)
@@ -460,7 +464,7 @@ def update_report_status(
 @router.post("/reports/{report_id}/actions", response_model=ReportResponse)
 def assign_report_action(
     report_id: str,
-    payload: ReportActionCreate,
+    payload: Dict[str, Any],
     auth: bool = Depends(verify_admin_token)
 ):
     """
@@ -471,19 +475,24 @@ def assign_report_action(
     if not r:
         raise HTTPException(status_code=404, detail="Report not found.")
 
+    action_type = payload.get("recommended_action") or payload.get("action_type") or "inspection"
+    agency = payload.get("assigned_agency") or payload.get("assigned_to") or "Municipal Wing"
+    due_date = payload.get("due_date")
+    notes = payload.get("notes") or payload.get("outcome_notes") or ""
+
     now_iso = datetime.utcnow().isoformat()
     action_id = f"ACT-2026-{random.randint(100, 999)}"
 
     action_doc = {
         "action_id": action_id,
         "report_id": report_id,
-        "recommended_action": payload.recommended_action,
-        "assigned_agency": payload.assigned_agency,
+        "recommended_action": action_type,
+        "assigned_agency": agency,
         "action_status": "in_progress",
         "created_at": now_iso,
-        "due_date": payload.due_date,
+        "due_date": due_date,
         "completed_at": None,
-        "outcome_notes": payload.notes
+        "outcome_notes": notes
     }
     db.report_actions.insert_one(action_doc)
 
@@ -499,7 +508,7 @@ def assign_report_action(
             "new_status": "action_assigned",
             "changed_at": now_iso,
             "actor": "admin_action_assigner",
-            "note": f"Remediation action '{payload.recommended_action[:60]}...' assigned to {payload.assigned_agency}."
+            "note": f"Remediation action '{action_type}' assigned to {agency}."
         })
 
     return get_report_by_id(report_id)
@@ -622,9 +631,18 @@ def get_action_center_analytics():
     }
 
 @router.post("/admin/verify")
-def verify_admin(payload: AdminAuthRequest):
-    """Validates administrative authentication token."""
-    if payload.admin_token.strip() == ADMIN_SECRET:
+def verify_admin(
+    payload: Optional[Dict[str, Any]] = None,
+    x_admin_token: Optional[str] = Header(None)
+):
+    """Validates administrative authentication token via either body or X-Admin-Token header."""
+    token = None
+    if payload and isinstance(payload, dict):
+        token = payload.get("admin_token") or payload.get("token")
+    if not token and x_admin_token:
+        token = x_admin_token
+
+    if token and token.strip() == ADMIN_SECRET:
         return {"authenticated": True, "role": "Environmental Enforcement Officer"}
     raise HTTPException(status_code=401, detail="Invalid administrator secret key.")
 
