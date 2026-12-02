@@ -1,7 +1,7 @@
 {
   "model_name": "Random Forest Regressor (Time-Series Ensemble)",
-  "model_version": "v1.2.0",
-  "trained_at": "2026-12-02T03:17:28.717305",
+  "model_version": "v1.3.0",
+  "trained_at": "2026-12-02T10:00:35.668227",
   "training_date_range": {
     "start": "2024-12-09",
     "end": "2026-07-09"
@@ -442,6 +442,118 @@
       "predicted": 403.5,
       "baseline": 424.5,
       "error": -13.8
+    }
+  ],
+  "hyperparameter_tuning": {
+    "method": "GridSearchCV (TimeSeriesSplit, 3-fold)",
+    "param_grid": {
+      "n_estimators": [
+        "120",
+        "200"
+      ],
+      "max_depth": [
+        "12",
+        "None"
+      ],
+      "min_samples_leaf": [
+        "1",
+        "2"
+      ]
+    },
+    "best_params": {
+      "max_depth": 12,
+      "min_samples_leaf": 2,
+      "n_estimators": 120
+    },
+    "cv_mae": 11.74
+  },
+  "model_comparison": [
+    {
+      "model": "Random Forest (tuned)",
+      "mae": 7.72,
+      "rmse": 11.54,
+      "r2": 0.9852,
+      "is_deployed": true
+    },
+    {
+      "model": "Gradient Boosting",
+      "mae": 7.93,
+      "rmse": 11.7,
+      "r2": 0.9848,
+      "is_deployed": false
+    },
+    {
+      "model": "Linear Regression",
+      "mae": 9.32,
+      "rmse": 13.92,
+      "r2": 0.9784,
+      "is_deployed": false
+    }
+  ],
+  "per_city_metrics": [
+    {
+      "city_id": "CHN",
+      "city": "Chennai",
+      "mae": 3.71,
+      "rmse": 4.53,
+      "r2": 0.9053,
+      "samples": 145
+    },
+    {
+      "city_id": "HYD",
+      "city": "Hyderabad",
+      "mae": 3.8,
+      "rmse": 4.68,
+      "r2": 0.9188,
+      "samples": 145
+    },
+    {
+      "city_id": "BLR",
+      "city": "Bengaluru",
+      "mae": 3.81,
+      "rmse": 4.89,
+      "r2": 0.8995,
+      "samples": 145
+    },
+    {
+      "city_id": "MUM",
+      "city": "Mumbai",
+      "mae": 6.12,
+      "rmse": 8.34,
+      "r2": 0.9367,
+      "samples": 145
+    },
+    {
+      "city_id": "AMD",
+      "city": "Ahmedabad",
+      "mae": 9.02,
+      "rmse": 13.2,
+      "r2": 0.9256,
+      "samples": 145
+    },
+    {
+      "city_id": "KOL",
+      "city": "Kolkata",
+      "mae": 9.14,
+      "rmse": 13.05,
+      "r2": 0.9643,
+      "samples": 145
+    },
+    {
+      "city_id": "LKO",
+      "city": "Lucknow",
+      "mae": 12.76,
+      "rmse": 17.28,
+      "r2": 0.9751,
+      "samples": 145
+    },
+    {
+      "city_id": "DEL",
+      "city": "Delhi",
+      "mae": 13.38,
+      "rmse": 16.91,
+      "r2": 0.9777,
+      "samples": 145
     }
   ]
 }

@@ -255,6 +255,89 @@ export default function ModelEvaluationPage() {
           </span>
         </div>
       </div>
+
+      {/* Model Benchmarking / Comparison */}
+      {metrics?.model_comparison?.length > 0 && (
+        <div className="p-6 rounded-2xl bg-slate-900/40 border border-slate-800 space-y-4">
+          <div>
+            <h2 className="text-lg font-bold text-white">Model Benchmarking</h2>
+            <p className="text-xs text-slate-400 mt-1">
+              Three algorithms trained on the identical chronological split. Random Forest was selected as the deployed model.
+            </p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-[11px] uppercase text-slate-400 border-b border-slate-800">
+                  <th className="text-left py-2 pr-4 font-semibold">Model</th>
+                  <th className="text-right py-2 px-4 font-semibold">MAE</th>
+                  <th className="text-right py-2 px-4 font-semibold">RMSE</th>
+                  <th className="text-right py-2 pl-4 font-semibold">R²</th>
+                </tr>
+              </thead>
+              <tbody>
+                {metrics.model_comparison.map((m) => (
+                  <tr key={m.model} className={`border-b border-slate-800/50 ${m.is_deployed ? 'bg-teal-500/10' : ''}`}>
+                    <td className="py-2.5 pr-4 text-slate-200 font-medium">
+                      {m.model}
+                      {m.is_deployed && (
+                        <span className="ml-2 text-[10px] font-bold text-teal-300 border border-teal-500/40 rounded px-1.5 py-0.5 align-middle">DEPLOYED</span>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-4 text-right font-mono text-white">{m.mae}</td>
+                    <td className="py-2.5 px-4 text-right font-mono text-slate-300">{m.rmse}</td>
+                    <td className="py-2.5 pl-4 text-right font-mono text-emerald-400">{m.r2}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {metrics?.hyperparameter_tuning && (
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              <span className="text-slate-400 font-semibold">Hyperparameter tuning:</span>{' '}
+              {metrics.hyperparameter_tuning.method} selected{' '}
+              {Object.entries(metrics.hyperparameter_tuning.best_params).map(([k, v]) => `${k}=${v}`).join(', ')}{' '}
+              (cross-validated MAE {metrics.hyperparameter_tuning.cv_mae}).
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Per-City Forecast Accuracy */}
+      {metrics?.per_city_metrics?.length > 0 && (
+        <div className="p-6 rounded-2xl bg-slate-900/40 border border-slate-800 space-y-4">
+          <div>
+            <h2 className="text-lg font-bold text-white">Per-City Forecast Accuracy</h2>
+            <p className="text-xs text-slate-400 mt-1">
+              Deployed model error on the held-out test set, by city. Cleaner-air cities are easier to forecast than highly polluted, volatile ones.
+            </p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-[11px] uppercase text-slate-400 border-b border-slate-800">
+                  <th className="text-left py-2 pr-4 font-semibold">City</th>
+                  <th className="text-right py-2 px-4 font-semibold">MAE</th>
+                  <th className="text-right py-2 px-4 font-semibold">RMSE</th>
+                  <th className="text-right py-2 px-4 font-semibold">R²</th>
+                  <th className="text-right py-2 pl-4 font-semibold">Test Days</th>
+                </tr>
+              </thead>
+              <tbody>
+                {metrics.per_city_metrics.map((c) => (
+                  <tr key={c.city_id} className="border-b border-slate-800/50">
+                    <td className="py-2.5 pr-4 text-slate-200 font-medium">{c.city}</td>
+                    <td className="py-2.5 px-4 text-right font-mono text-white">{c.mae}</td>
+                    <td className="py-2.5 px-4 text-right font-mono text-slate-300">{c.rmse}</td>
+                    <td className="py-2.5 px-4 text-right font-mono text-emerald-400">{c.r2}</td>
+                    <td className="py-2.5 pl-4 text-right font-mono text-slate-400">{c.samples}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -114,16 +114,32 @@ def train_and_evaluate_model() -> Dict[str, Any]:
     baseline_rmse = float(np.sqrt(mean_squared_error(y_test, baseline_preds)))
     baseline_r2 = float(r2_score(y_test, baseline_preds))
 
-    # Machine Learning Model: Random Forest Regressor
-    model = RandomForestRegressor(
-        n_estimators=120,
-        max_depth=12,
+    # Machine Learning Model: Random Forest Regressor with hyperparameter tuning
+    from sklearn.model_selection import GridSearchCV, TimeSeriesSplit
+    param_grid = {
+        "n_estimators": [120, 200],
+        "max_depth": [12, None],
+        "min_samples_leaf": [1, 2],
+    }
+    base_rf = RandomForestRegressor(
         min_samples_split=4,
-        min_samples_leaf=2,
         random_state=42,
         n_jobs=-1
     )
-    model.fit(X_train, y_train)
+    tscv = TimeSeriesSplit(n_splits=3)
+    grid_search = GridSearchCV(
+        base_rf,
+        param_grid,
+        scoring="neg_mean_absolute_error",
+        cv=tscv,
+        n_jobs=-1
+    )
+    grid_search.fit(X_train, y_train)
+    best_params = {k: (v if v is not None else "None") for k, v in grid_search.best_params_.items()}
+    tuning_cv_mae = float(-grid_search.best_score_)
+
+    # GridSearchCV refits the best estimator on the full training set (refit=True)
+    model = grid_search.best_estimator_
 
     # Predictions on held-out test data
     test_preds = model.predict(X_test)
@@ -141,6 +157,51 @@ def train_and_evaluate_model() -> Dict[str, Any]:
         {"feature": feat, "importance": round(float(imp), 4)}
         for feat, imp in sorted(zip(FEATURE_COLS, importances), key=lambda x: x[1], reverse=True)
     ]
+
+    # --- Multi-model comparison (identical chronological train/test split) ---
+    from sklearn.ensemble import GradientBoostingRegressor
+    from sklearn.linear_model import LinearRegression
+    candidate_models = [
+        ("Random Forest (tuned)", model, True),
+        ("Gradient Boosting", GradientBoostingRegressor(random_state=42), False),
+        ("Linear Regression", LinearRegression(), False),
+    ]
+    model_comparison = []
+    for name, mdl, is_deployed in candidate_models:
+        if not is_deployed:
+            mdl.fit(X_train, y_train)
+        preds_cmp = mdl.predict(X_test)
+        model_comparison.append({
+            "model": name,
+            "mae": round(float(mean_absolute_error(y_test, preds_cmp)), 2),
+            "rmse": round(float(np.sqrt(mean_squared_error(y_test, preds_cmp))), 2),
+            "r2": round(float(r2_score(y_test, preds_cmp)), 4),
+            "is_deployed": is_deployed,
+        })
+    model_comparison.sort(key=lambda m: m["mae"])
+
+    # --- Per-city accuracy on the held-out test set (deployed RF model) ---
+    city_name_map = {}
+    try:
+        for c in db.cities.find({}, {"city_id": 1, "city_name": 1}):
+            city_name_map[c.get("city_id")] = c.get("city_name", c.get("city_id"))
+    except Exception:
+        city_name_map = {}
+    per_city_eval = full_df.loc[test_mask, ["city_id", "aqi"]].copy()
+    per_city_eval["pred"] = test_preds
+    per_city_metrics = []
+    for cid, grp in per_city_eval.groupby("city_id"):
+        if len(grp) < 2:
+            continue
+        per_city_metrics.append({
+            "city_id": cid,
+            "city": city_name_map.get(cid, cid),
+            "mae": round(float(mean_absolute_error(grp["aqi"], grp["pred"])), 2),
+            "rmse": round(float(np.sqrt(mean_squared_error(grp["aqi"], grp["pred"]))), 2),
+            "r2": round(float(r2_score(grp["aqi"], grp["pred"])), 4),
+            "samples": int(len(grp)),
+        })
+    per_city_metrics.sort(key=lambda m: m["mae"])
 
     # Error distribution
     errors = y_test - test_preds
@@ -170,7 +231,7 @@ def train_and_evaluate_model() -> Dict[str, Any]:
 
     metadata = {
         "model_name": "Random Forest Regressor (Time-Series Ensemble)",
-        "model_version": "v1.2.0",
+        "model_version": "v1.3.0",
         "trained_at": datetime.utcnow().isoformat(),
         "training_date_range": {
             "start": str(full_df.loc[train_mask, "date"].min().strftime("%Y-%m-%d")),
@@ -199,7 +260,15 @@ def train_and_evaluate_model() -> Dict[str, Any]:
         },
         "feature_importances": feat_importance_list,
         "error_distribution": error_dist,
-        "actual_vs_predicted": sample_records
+        "actual_vs_predicted": sample_records,
+        "hyperparameter_tuning": {
+            "method": "GridSearchCV (TimeSeriesSplit, 3-fold)",
+            "param_grid": {k: [str(x) for x in v] for k, v in param_grid.items()},
+            "best_params": best_params,
+            "cv_mae": round(tuning_cv_mae, 2)
+        },
+        "model_comparison": model_comparison,
+        "per_city_metrics": per_city_metrics
     }
 
     # Save model artifact and metadata
@@ -341,7 +410,7 @@ def generate_multi_day_forecast(city_id: str, horizon_days: int = 7) -> Dict[str
         "horizon_days": horizon_days,
         "generated_at": datetime.utcnow().isoformat(),
         "model_name": "Random Forest Regressor (Time-Series Ensemble)",
-        "model_version": "v1.2.0",
+        "model_version": "v1.3.0",
         "test_metrics": metrics_meta["metrics"],
         "daily_forecasts": forecasts,
         "historical_context": hist_context,

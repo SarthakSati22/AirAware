@@ -145,6 +145,9 @@ class ModelMetricsResponse(BaseModel):
     feature_importances: List[Dict[str, Any]]
     error_distribution: List[Dict[str, Any]]
     actual_vs_predicted: List[Dict[str, Any]]
+    hyperparameter_tuning: Optional[Dict[str, Any]] = None
+    model_comparison: Optional[List[Dict[str, Any]]] = None
+    per_city_metrics: Optional[List[Dict[str, Any]]] = None
 
 class InsightItem(BaseModel):
     id: str
