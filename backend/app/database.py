@@ -43,6 +43,9 @@ class DatabaseManager:
                 self.is_fallback = False
                 logger.info(f"Connected to MongoDB Atlas: {settings.DATABASE_NAME}")
                 self.ensure_indexes()
+                # Auto-seed Atlas on first connection (idempotent: skips if data already present)
+                self.seed_mock_data()
+                logger.info(f"MongoDB Atlas ready with {self.db.air_quality_readings.count_documents({})} readings.")
                 return self.db
             except Exception as e:
                 self.connection_error = str(e)
