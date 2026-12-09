@@ -201,7 +201,7 @@ export default function ActionCenterPage() {
       ]);
       setCities(citiesRes);
       setAnalytics(analyticsRes);
-      setReports(reportsRes.reports || []);
+      setReports(reportsRes.items || []);
       setStations(spotsRes || []);
     } catch (err) {
       console.error('Failed to load Action Center data:', err);
