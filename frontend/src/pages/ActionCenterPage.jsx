@@ -486,31 +486,31 @@ export default function ActionCenterPage() {
               },
               {
                 title: 'Urgent & High',
-                value: (analytics?.priority_distribution?.urgent || 0) + (analytics?.priority_distribution?.high || 0),
+                value: (analytics?.priority_breakdown?.Urgent || 0) + (analytics?.priority_breakdown?.High || 0),
                 sub: 'Critical Priority',
                 color: 'text-rose-400'
               },
               {
                 title: 'Verified Incidents',
-                value: (analytics?.status_counts?.verified || 0) + (analytics?.status_counts?.action_assigned || 0) + (analytics?.status_counts?.resolved || 0),
-                sub: `${analytics?.verification_rate || 0}% Verification Rate`,
+                value: (analytics?.status_breakdown?.verified || 0) + (analytics?.status_breakdown?.action_assigned || 0) + (analytics?.status_breakdown?.resolved || 0),
+                sub: `${analytics?.verification_rate_pct || 0}% Verification Rate`,
                 color: 'text-purple-400'
               },
               {
                 title: 'Remediations Active',
-                value: analytics?.status_counts?.action_assigned || 0,
+                value: analytics?.status_breakdown?.action_assigned || 0,
                 sub: 'Field Teams Assigned',
                 color: 'text-amber-400'
               },
               {
                 title: 'Resolved Cases',
-                value: analytics?.status_counts?.resolved || 0,
-                sub: `${analytics?.resolution_rate || 0}% Resolution Rate`,
+                value: analytics?.status_breakdown?.resolved || 0,
+                sub: `${analytics?.resolution_rate_pct || 0}% Resolution Rate`,
                 color: 'text-emerald-400'
               },
               {
                 title: 'Avg Turnaround',
-                value: `${analytics?.avg_resolution_hours || 0} hrs`,
+                value: `${analytics?.average_resolution_time_hours || 0} hrs`,
                 sub: 'Action SLA Metric',
                 color: 'text-cyan-400'
               }
@@ -1906,7 +1906,7 @@ export default function ActionCenterPage() {
                 Verification Integrity Rate
               </span>
               <div className="text-3xl font-extrabold text-teal-300 my-1">
-                {analytics?.verification_rate || 0}%
+                {analytics?.verification_rate_pct || 0}%
               </div>
               <p className="text-xs text-slate-500">
                 Of citizen reports confirmed by official inspectors or ambient CPCB monitors
@@ -1918,7 +1918,7 @@ export default function ActionCenterPage() {
                 Resolution Closure Rate
               </span>
               <div className="text-3xl font-extrabold text-emerald-400 my-1">
-                {analytics?.resolution_rate || 0}%
+                {analytics?.resolution_rate_pct || 0}%
               </div>
               <p className="text-xs text-slate-500">
                 Action items successfully executed and remediated on-site
@@ -1930,7 +1930,7 @@ export default function ActionCenterPage() {
                 Average Resolution Turnaround
               </span>
               <div className="text-3xl font-extrabold text-cyan-400 my-1">
-                {analytics?.avg_resolution_hours || 0} Hours
+                {analytics?.average_resolution_time_hours || 0} Hours
               </div>
               <p className="text-xs text-slate-500">
                 Mean elapsed time from submission to verified remediation
@@ -1952,7 +1952,7 @@ export default function ActionCenterPage() {
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
-                    data={Object.entries(analytics?.category_distribution || {}).map(([k, v]) => ({
+                    data={Object.entries(analytics?.category_breakdown || {}).map(([k, v]) => ({
                       name: CATEGORY_MAP[k]?.label?.split(' ')[0] || k,
                       count: v
                     }))}
@@ -1987,10 +1987,10 @@ export default function ActionCenterPage() {
                   <PieChart>
                     <Pie
                       data={[
-                        { name: 'Urgent', value: analytics?.priority_distribution?.urgent || 0, color: '#ef4444' },
-                        { name: 'High', value: analytics?.priority_distribution?.high || 0, color: '#f97316' },
-                        { name: 'Moderate', value: analytics?.priority_distribution?.moderate || 0, color: '#eab308' },
-                        { name: 'Low', value: analytics?.priority_distribution?.low || 0, color: '#10b981' }
+                        { name: 'Urgent', value: analytics?.priority_breakdown?.Urgent || 0, color: '#ef4444' },
+                        { name: 'High', value: analytics?.priority_breakdown?.High || 0, color: '#f97316' },
+                        { name: 'Moderate', value: analytics?.priority_breakdown?.Moderate || 0, color: '#eab308' },
+                        { name: 'Low', value: analytics?.priority_breakdown?.Low || 0, color: '#10b981' }
                       ]}
                       cx="50%"
                       cy="50%"
